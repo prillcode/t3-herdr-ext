@@ -1,5 +1,6 @@
 // The OpenSpec surface, on inert elements: what it reads here and on another machine, when, and what a pick opens.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), vm = require('node:vm');
+const { spawnSync } = require('node:child_process');
 const kit = require('../t3-chrome/check-kit.js'), element = kit.elements(), { find, strings, plain } = kit;
 
 const slash = p => p.replace(/\\/g, '/');
@@ -30,8 +31,13 @@ const c = vm.createContext({
   theme: () => ({}), settings: () => ({}), run: (name, args) => calls.push([name, args]), setShared: (k, v) => { shared[k] = v; },
   notify: n => toasts.push(n.title), nextCommand: () => new Promise(r => commands.push(r)),
   readTextFile: async (file, o = {}) => { if (o.on) return answers.files?.[file] ?? null; try { return fs.readFileSync(file, 'utf8'); } catch { return null; } },
-  exec: async (cmd, args, o) => { execs.push([cmd, args.join(' '), o.cwd, o.on]); return answers[args.join(' ')] ?? { code: 0, stdout: '' }; },
-  fs: { exists: async p => fs.existsSync(p), readdir: (p, o) => fs.promises.readdir(p, o) },
+  // A local folder is listed by the real `sh`; the CLI on another machine answers from `answers`. No `fs` here: Herdr's reads
+  // only inside the home folder.
+  exec: async (cmd, args, o = {}) => {
+    execs.push([cmd, args.join(' '), o.cwd, o.on]);
+    if (cmd === 'sh') { const r = spawnSync(cmd, args, { encoding: 'utf8' }); return { code: r.status, stdout: r.stdout, stderr: r.stderr }; }
+    return answers[args.join(' ')] ?? { code: 0, stdout: '' };
+  },
 });
 vm.runInContext(kit.strip(fs.readFileSync(__dirname + '/main.js', 'utf8')).replace('export default class', 'globalThis.Mod = class'), c);
 
@@ -53,7 +59,7 @@ const names = view => plain(view.rows().map(r => r.name ?? r.id));
   assert.deepEqual(names(view), ['a-first', 'b-second', '2026-02-01-newer', '2026-01-01-old']);
   assert.deepEqual(plain(view.data.specs), [{ id: 'auth', requirements: 2 }]);
   assert.ok(strings(view.render(cx)).includes('2 active · 2 archived'));
-  assert.equal(execs.length, 0, 'local folders are read without the CLI');
+  assert.deepEqual([...new Set(execs.map(e => e[0]))], ['sh'], 'local folders are read without the CLI');
 
   // Enter opens the picked proposal, rendered, in an editor split beside the terminal.
   await press(view, 'down'); await press(view, 'enter');
@@ -108,6 +114,7 @@ const names = view => plain(view.rows().map(r => r.name ?? r.id));
     'list --specs --json': json({ specs: [{ id: 'api', requirementCount: 3 }], root: { path: '/srv/app' } }),
     files: { '/srv/app/openspec/changes/m/proposal.md': '# m\n' },
   };
+  execs.length = 0;
   await tick();
   assert.deepEqual(names(view), ['m', 'z']);
   assert.deepEqual(execs.map(e => e.slice(1)), [['list --all --json', '/srv/app', 'vps'], ['list --specs --json', '/srv/app', 'vps']]);

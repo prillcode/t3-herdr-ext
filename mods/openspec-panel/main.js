@@ -3,7 +3,6 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, focused, exec, readTextFile, theme, settings, home, run, setShared, layout, checking, nextCommand, notify, window as app } from "herdr";
-import * as fs from "fs/promises";
 
 const MOD = "openspec-panel", EDITOR = "file-editor";
 const TABS = ["changes", "specs"];
@@ -16,54 +15,32 @@ const under = (root) => (root === "/" ? "" : root);
 const base = (path) => slash(path).split("/").filter(Boolean).pop() ?? "";
 const idOf = (item) => item.name ?? item.id;
 
-function parent(dir) {
-  if (dir === "/" || /^[A-Za-z]:$/.test(dir)) return null;
-  const at = dir.lastIndexOf("/");
-  return at <= 0 ? null : dir.slice(0, at);
+// Lists a local root with `sh`, as the Files panel does: a mod's `fs` reads only inside the home folder, and a project can be
+// anywhere. $1 the folder to start from, $2 the home folder, where the walk up stops, as the openspec CLI does: OpenSpec marks
+// a root with openspec/config.yaml, openspec/specs or openspec/changes. Exits 3 with no root.
+const SCAN = `
+d=$1
+[ "$d" = / ] && d=
+while :; do
+  o=$d/openspec
+  if [ -f "$o/config.yaml" ] || [ -d "$o/changes" ] || [ -d "$o/specs" ]; then break; fi
+  [ "$d" = "$2" ] && exit 3
+  up=\${d%/*}
+  [ "$up" = "$d" ] && exit 3
+  d=$up
+done
+printf 'root\\t%s\\n' "\${d:-/}"
+list() {
+  for p in "$2"/*/; do
+    [ -d "$p" ] || continue
+    p=\${p%/}
+    printf '%s\\t%s\\n' "$1" "\${p##*/}"
+  done
 }
-
-async function kind(path) {
-  let found = false;
-  try {
-    found = await fs.exists(path);
-  } catch {
-    return null;
-  }
-  if (!found) return null;
-  try {
-    await fs.readdir(path);
-    return "dir";
-  } catch {
-    return "file";
-  }
-}
-
-async function directories(path) {
-  try {
-    return (await fs.readdir(path, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
-  } catch {
-    return [];
-  }
-}
-
-// OpenSpec marks a root with openspec/config.yaml, openspec/specs or
-// openspec/changes. Walk up from the folder, as the openspec CLI does.
-async function localRoot(cwd) {
-  const stop = slash(home());
-  for (let dir = slash(cwd); ;) {
-    const root = under(dir);
-    if (await kind(`${root}/openspec`) === "dir"
-      && ((await kind(`${root}/openspec/config.yaml`)) === "file"
-        || (await kind(`${root}/openspec/changes`)) === "dir"
-        || (await kind(`${root}/openspec/specs`)) === "dir")) return dir;
-    if (dir === stop) return null;
-    const up = parent(dir);
-    if (!up) return null;
-    dir = up;
-  }
-}
+list active "$o/changes"
+list archived "$o/changes/archive"
+list spec "$o/specs"
+`;
 
 function sortedChanges(list) {
   const active = [], archived = [];
@@ -77,19 +54,25 @@ function sortedChanges(list) {
 }
 
 async function localScan(cwd) {
-  const root = await localRoot(cwd);
+  const result = await exec("sh", ["-c", SCAN, "openspec", slash(cwd), slash(home())]);
+  if (result.code === 3) throw new Error(NO_ROOT);
+  if (result.code !== 0) throw new Error(result.stderr?.trim() || "This folder can't be read.");
+  const found = { root: [], active: [], archived: [], spec: [] };
+  for (const line of result.stdout.split("\n")) {
+    const at = line.indexOf("\t");
+    if (at > 0) found[line.slice(0, at)]?.push(line.slice(at + 1).replace(/\r$/, ""));
+  }
+  const root = found.root[0];
   if (!root) throw new Error(NO_ROOT);
-  const changes = `${under(root)}/openspec/changes`, specs = `${under(root)}/openspec/specs`;
-  const [active, archived, ids] = await Promise.all([directories(changes), directories(`${changes}/archive`), directories(specs)]);
-  const read = await Promise.all(ids.map(async (id) => {
-    const text = await readTextFile(`${specs}/${id}/spec.md`).catch(() => null);
+  const read = await Promise.all(found.spec.map(async (id) => {
+    const text = await readTextFile(`${under(root)}/openspec/specs/${id}/spec.md`).catch(() => null);
     return text === null ? null : { id, requirements: (text.match(/^###\s+Requirement:/gm) ?? []).length };
   }));
   return {
     root,
     changes: sortedChanges([
-      ...active.filter((name) => name !== "archive").map((name) => ({ name, archived: false })),
-      ...archived.map((name) => ({ name, archived: true })),
+      ...found.active.filter((name) => name !== "archive").map((name) => ({ name, archived: false })),
+      ...found.archived.map((name) => ({ name, archived: true })),
     ]),
     specs: read.filter(Boolean).sort((a, b) => a.id.localeCompare(b.id)),
   };

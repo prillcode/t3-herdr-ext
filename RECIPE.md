@@ -4,6 +4,8 @@ A calm, T3 Code-like window for Herdr App that saves your attention as agents mu
 
 ![T3 Herdr Extended](preview.png)
 
+*In this picture the right panel is a screenshot; the sidebar and terminal are drawn, with made-up projects.*
+
 Adapted from [Herdr T3](https://github.com/JinJieBeWater/herdr-t3) by JinJieBeWater (commit c329f3a, Apache-2.0); this brief is its recipe, changed for this layout. Git panel, diff and editor from [herdr-powertools](https://github.com/stefanoginella/herdr-powertools). The layout's internal name is `t3-herdr-ext`.
 
 ## What you see
@@ -285,6 +287,7 @@ Programs run: `hc`; `git` (the panel writes only on your click); `sh`, `find`, `
 - A wrong icon path draws nothing and raises nothing; check runtime-built paths on screen. Opaque surfaces stand in for blur, scale and letter-spacing the host lacks; transparent popups still block input. Recover missing pointer leave and release; closing a popup must neither reopen it nor close the tab beneath.
 - **Network and programs:** `gh`/`glab` read your pull requests and checks. The commit message writer sends the diff to that program's provider. Say so before installing.
 - A read that waits for Herdr to be the active app leaves a panel just opened sitting on `Reading`: read a new folder at once and pause only the repeats.
+- A mod's `fs` reads only inside the home folder, and a project can be anywhere: list local folders with `sh`.
 - OpenSpec 1.x on a remote machine has no `list --all`; the panel says to update it.
 - Git, OpenSpec and the editor bind no keys of their own in `keys.json`. With Git or OpenSpec focused, `cmd-w` acts as it does elsewhere. The editor saves by its button unless you add a `mod:file-editor` section.
 - Review and the wallpaper Home of Herdr T3 are not included: `cmd-shift-g` does nothing.
