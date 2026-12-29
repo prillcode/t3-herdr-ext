@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { execFileSync } = require("node:child_process");
 const kit = require("./check-kit.js");
-const paneHeadCentre = kit.paneHeadCentre(fs.readFileSync(path.join(__dirname, "../../layouts/t3-herdr-plus.json"), "utf8"));
+const paneHeadCentre = kit.paneHeadCentre(fs.readFileSync(path.join(__dirname, "../../layouts/t3-herdr-ext.json"), "utf8"));
 
 const load = (file) => fs.readFileSync(path.join(__dirname, file), "utf8")
   .replace(/^import [^;]*;\r?\n/gm, "").replace(/^export (async function|function|const) /gm, "$1 ").replace(/^export \{[\s\S]*?\};?\s*$/m, "");

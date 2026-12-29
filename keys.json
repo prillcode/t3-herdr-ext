@@ -1,5 +1,5 @@
 {
-  "layout:t3-herdr-plus": {
+  "layout:t3-herdr-ext": {
     "cmd-b": "t3-tabs.toggle-sidebar",
     "cmd-shift-l": "t3-tabs.sidebar",
     "cmd-shift-b": "t3-tabs.details",

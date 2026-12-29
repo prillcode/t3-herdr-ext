@@ -1,4 +1,4 @@
-# T3 + Git/Openspec
+# T3 Herdr Extended
 
 [herdr-t3](https://github.com/JinJieBeWater/herdr-t3) with **Git** and **OpenSpec** surfaces in the right panel.
 
@@ -9,7 +9,7 @@
   of the folder the tab works in. Picking one opens its `proposal.md` or `spec.md`, rendered, in an editor pane.
   On another machine it needs OpenSpec 2 there.
 - **Shortcuts by system:** see [Shortcuts](#shortcuts).
-- **Names:** shown as **T3 + Git/Openspec**; the files, repository and `layout.switch` name are `t3-herdr-plus`.
+- **Names:** shown as **T3 Herdr Extended**; the files, repository and `layout.switch` name are `t3-herdr-ext`.
 
 ## Install
 
@@ -35,7 +35,7 @@ bash install.sh
 
 This repo is the source. The script copies `layouts/` and `mods/` over the copies in the Herdr home
 (`~/.config/herdr-app`, or `$HERDR_APP_HOME`), so make changes here and run it again. It only adds missing
-keys to `keys.json`, and keeps the previous file as `keys.json.bak-t3-herdr-plus`.
+keys to `keys.json`, and keeps the previous file as `keys.json.bak-t3-herdr-ext`.
 
 ## Shortcuts
 

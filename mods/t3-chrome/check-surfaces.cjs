@@ -73,7 +73,7 @@ const mod = (p) => { props = p; const v = new c.Mod(); v.init({}, cx); return v;
   {
     // One edge (t3-tokens R1): the head's first and last boxes 12 inside the panel column, so the toggle stands where the closed
     // panel's does (t3-tabs check-buttons); the pages start at the column's edge, on the head's colour, down to the window's bottom.
-    const real = JSON.parse(require('node:fs').readFileSync(__dirname + '/../../layouts/t3-herdr-plus.json', 'utf8'));
+    const real = JSON.parse(require('node:fs').readFileSync(__dirname + '/../../layouts/t3-herdr-ext.json', 'utf8'));
     const node = (n, id) => n?.id === id ? n : (n?.children ?? []).map(k => node(k, id)).find(Boolean), side = n => [].concat(n?.padding ?? 0).at(-1);
     const panel = node(real, 'panel'), body = node(real, 'panel-body'), paint = n => n.background ?? panel.background;
     assert.equal(side(panel) + side(node(real, 'panel-head')) + (root.style.px ?? 0), 12, "the panel head's ends, 12 inside the panel");

@@ -1,12 +1,12 @@
 {
   "id": "root",
-  "title": "T3 + Git/Openspec",
+  "title": "T3 Herdr Extended",
   "cloned_from": {
     "name": "main",
     "version": "0.1.10"
   },
   "type": "row",
-  "preview": "layouts/t3-herdr-plus.svg",
+  "preview": "layouts/t3-herdr-ext.svg",
   "options": {
     "after_away": {
       "kind": "choice",

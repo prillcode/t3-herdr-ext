@@ -25,9 +25,9 @@ foreach ($section in $theirs.Keys) {
     }
 }
 if ($added) {
-    Copy-Item $keysPath "$keysPath.bak-t3-herdr-plus" -Force
+    Copy-Item $keysPath "$keysPath.bak-t3-herdr-ext" -Force
     $mine | ConvertTo-Json -Depth 5 | Set-Content $keysPath
 }
 
-herdr-app do layout.switch --name t3-herdr-plus | Out-String
-"Installed t3-herdr-plus. Keys added: $added."
+herdr-app do layout.switch --name t3-herdr-ext | Out-String
+"Installed t3-herdr-ext. Keys added: $added."

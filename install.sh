@@ -21,7 +21,7 @@ if system == "macos":
     # cmd is the Command key here, so the Ctrl+Alt stand-ins aren't needed, and herdr-t3's own Ctrl+1-9
     # and Ctrl+Tab come back: keys.json leaves them out for Windows.
     theirs = {s: {k: a for k, a in keys.items() if not k.startswith("ctrl-alt-")} for s, keys in theirs.items()}
-    layout = theirs["layout:t3-herdr-plus"]
+    layout = theirs["layout:t3-herdr-ext"]
     layout.update({"ctrl-%d" % n: "t3-tabs.space:%d" % n for n in range(1, 10)})
     layout.update({"ctrl-tab": "t3-tabs.tab-next", "ctrl-shift-tab": "t3-tabs.tab-prev"})
 
@@ -33,7 +33,7 @@ for section, keys in theirs.items():
             have[key] = action
             added += 1
 if added:
-    shutil.copyfile(mine_path, mine_path + ".bak-t3-herdr-plus")
+    shutil.copyfile(mine_path, mine_path + ".bak-t3-herdr-ext")
     with open(mine_path, "w", encoding="utf-8") as f:
         json.dump(mine, f, indent=2, ensure_ascii=False)
         f.write("\n")
@@ -72,5 +72,5 @@ cp "$here"/layouts/* "$herdr/layouts/"
 
 added="$(merge_keys "$herdr/keys.json" "$here/keys.json" "$system")"
 
-herdr-app do layout.switch --name t3-herdr-plus
-echo "Installed t3-herdr-plus. Keys added: $added."
+herdr-app do layout.switch --name t3-herdr-ext
+echo "Installed t3-herdr-ext. Keys added: $added."

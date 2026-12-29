@@ -1,10 +1,10 @@
-# T3 + Git/Openspec
+# T3 Herdr Extended
 
 A calm, T3 Code-like window for Herdr App that saves your attention as agents multiply, with your repository and your specs one panel away. The default Inbox keeps agents that need you as cards, folds busy ones into Working, and waits for you to Settle finished ones; new work brings them back. Lists offers Spaces + Agents instead. Slim tabs, framed panes and an Actions run button surround the work. The right-hand space panel holds **Files**, **Git** (history graph, changes, commit) and **OpenSpec** (changes and specs); a diff or a file opens in a pane beside the terminals.
 
-![T3 + Git/Openspec](preview.png)
+![T3 Herdr Extended](preview.png)
 
-Adapted from [Herdr T3](https://github.com/JinJieBeWater/herdr-t3) by JinJieBeWater (commit c329f3a, Apache-2.0); this brief is its recipe, changed for this layout. Git panel, diff and editor from [herdr-powertools](https://github.com/stefanoginella/herdr-powertools). The layout's internal name is `t3-herdr-plus`.
+Adapted from [Herdr T3](https://github.com/JinJieBeWater/herdr-t3) by JinJieBeWater (commit c329f3a, Apache-2.0); this brief is its recipe, changed for this layout. Git panel, diff and editor from [herdr-powertools](https://github.com/stefanoginella/herdr-powertools). The layout's internal name is `t3-herdr-ext`.
 
 ## What you see
 
@@ -227,7 +227,7 @@ In Files, `cmd-t` opens the panel's `+` menu and `cmd-w` closes the active surfa
 
 ### Layout and mods
 
-`layouts/t3-herdr-plus.json`, its preview `layouts/t3-herdr-plus.svg`, the `mods/` folders and `keys.json`. Node ids are unique, and these structural ids stay stable because layout code looks them up:
+`layouts/t3-herdr-ext.json`, its preview `layouts/t3-herdr-ext.svg`, the `mods/` folders and `keys.json`. Node ids are unique, and these structural ids stay stable because layout code looks them up:
 
 ```text
 root: row, background=canvas, terminal_menu=t3-menu
@@ -289,12 +289,12 @@ Programs run: `hc`; `git` (the panel writes only on your click); `sh`, `find`, `
 - Git, OpenSpec and the editor bind no keys of their own in `keys.json`. With Git or OpenSpec focused, `cmd-w` acts as it does elsewhere. The editor saves by its button unless you add a `mod:file-editor` section.
 - Review and the wallpaper Home of Herdr T3 are not included: `cmd-shift-g` does nothing.
 - The mod names `git-panel`, `git-diff` and `file-editor` are also herdr-powertools'. If one is taken and you rename yours, rename it in the layout, in the other mods' `DIFF` and `EDITOR` constants, in the shared `*.open` keys and in `mods/<name>/` paths.
-- `t3-chrome` fits the brand row only for a layout named `t3-herdr-plus`.
+- `t3-chrome` fits the brand row only for a layout named `t3-herdr-ext`.
 - Needs Herdr 0.1.19 or newer. Built and tried on Windows 11; Linux and macOS are untried.
 
 ## Done when
 
-1. `herdr-app check` passes for every mod; `layout.switch {"name":"t3-herdr-plus"}` succeeds and `herdr-app status` shows no errors.
+1. `herdr-app check` passes for every mod; `layout.switch {"name":"t3-herdr-ext"}` succeeds and `herdr-app status` shows no errors.
 2. `+` lists Files, Git and OpenSpec, and `F`, `G`, `O` pick them. Switching spaces brings back each space's panel.
 3. Git, in a repository: the graph and uncommitted files show; staging and committing from the panel works; a click on a file opens its diff beside the terminal.
 4. OpenSpec, in a folder under an OpenSpec root: Changes lists active then archived, Specs lists requirement counts, and picking a change opens its proposal rendered. In a folder with none it says `No OpenSpec root found.`.
