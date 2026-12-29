@@ -1,4 +1,4 @@
-# T3 Herdr Plus
+# T3 + Git/Openspec
 
 [herdr-t3](https://github.com/JinJieBeWater/herdr-t3) with **Git** and **OpenSpec** surfaces in the right panel.
 
@@ -9,7 +9,7 @@
   of the folder the tab works in. Picking one opens its `proposal.md` or `spec.md`, rendered, in an editor pane.
   On another machine it needs OpenSpec 2 there.
 - **Shortcuts by system:** see [Shortcuts](#shortcuts).
-- **Layout name:** `t3-herdr-plus`.
+- **Names:** shown as **T3 + Git/Openspec**; the files, repository and `layout.switch` name are `t3-herdr-plus`.
 
 ## Install
 
@@ -48,6 +48,8 @@ keys to `keys.json`, and keeps the previous file as `keys.json.bak-t3-herdr-plus
 
 Some Linux desktops keep `Ctrl+Alt` combinations for themselves (often `Ctrl+Alt+L` to lock the screen). Rebind
 those in `keys.json` if one doesn't reach Herdr.
+
+See [RECIPE.md](RECIPE.md) for what the layout looks like and does, and how to build it.
 
 ## Credits
 
