@@ -1,7 +1,7 @@
 // New: open a tab in a live space, reopen a bookmarked project, or start a space on a chosen machine.
 import { View, div, svg } from "gpui-kit";
 import { h_flex, v_flex, InputState, Input } from "gpui-base";
-import { checking, exec, notify, theme, spaces, panes, machines, settings, run, closeOverlay, props, home, window, shared, setShared } from "herdr";
+import { checking, exec, notify, theme, spaces, panes, machines, terminals, focused, settings, run, closeOverlay, props, home, window, shared, setShared, hc } from "herdr";
 import { projectMark, placeOf } from "./project.js";
 import { dormantProjects, forgetProject } from "./projects.js";
 import { newSpacePlan } from "./new-space.js";
@@ -52,6 +52,8 @@ export default class NewMenu extends View {
     this.scrollTop = /** @type {Record<string, number>} */ ({});
     this.pointerY = /** @type {Record<string, number | undefined>} */ ({});
     this.picking = Boolean(props()?.pick); // choosing the machine for a new space; the sidebar's New space opens here
+    this.machineStates = {};
+    if (!checking()) this.refreshMachineStates(cx);
     const field = (placeholder) => {
       const input = InputState.new({ placeholder });
       input.on("change", (_e, cx) => { this.filter = input.value(); this.at = 0; cx.notify(); });
@@ -68,6 +70,62 @@ export default class NewMenu extends View {
   close() {
     this.closed = true;
     setShared(closedKey("t3-new-menu", this.picking ? "pick" : undefined), Date.now());
+  }
+
+  refreshMachineStates(cx) {
+    if (checking()) return;
+    cx.spawn(async (cx) => {
+      try {
+        const r = await hc(["machine", "ls", "--json"]);
+        if (r.code === 0) {
+          const states = {};
+          for (const m of JSON.parse(r.stdout).machines ?? []) if (m.name) states[m.name] = m.state;
+          if (JSON.stringify(states) === JSON.stringify(this.machineStates)) return;
+          this.machineStates = states;
+          cx.notify();
+        }
+      } catch {}
+    });
+  }
+
+  needsLogin(machine) {
+    return Boolean(machine) && this.machineStates?.[machine] === "needs_login";
+  }
+
+  // A machine that needs a password or code: the command must land in a shell
+  // that is on screen, because it asks for a password there. A send to an
+  // off-screen terminal is delivered but invisible (and a second click would
+  // type into the password prompt), so anything not shown gets its own pane.
+  login(name) {
+    const cmd = `hc machine login ${name}`;
+    const argv = ["hc", "machine", "login", name];
+    const local = (t) => !t.machine && !String(t.address ?? "").includes("/");
+    const shells = terminals().filter(t => local(t) && t.state === "live" && t.program?.shell);
+    const active = spaces().find(s => s.active);
+    const shown = new Set(active && !active.machine
+      ? (active.tabs?.find(t => t.active)?.terminals ?? []).map(t => t.terminal)
+      : []);
+    const term = shells.find(t => t.address === focused()?.terminal)
+      ?? shells.find(t => shown.has(t.address));
+    closeOverlay(props().overlay);
+    if (term) {
+      hc(["send", term.address, cmd])
+        .then(r => {
+          const why = r?.code ? String(r.stderr || r.stdout || `exit ${r.code}`).trim() : "";
+          if (why) notify({ title: "Machine login", body: why, level: "error" });
+          else notify({ title: "Machine login", body: `Sent to ${term.address}: ${cmd}` });
+        })
+        .catch(e => notify({ title: "Machine login", body: String(e?.message ?? e), level: "error" }));
+      return;
+    }
+    // No visible local shell: put one where the person is looking. Never the
+    // focused space when it is another machine — that machine is the problem.
+    if (active && !active.machine) run("pane.split", { direction: "down", argv });
+    else {
+      const host = spaces().find(s => !s.machine);
+      if (host) run("tab.new", { space: host.id, name: "machine login", argv });
+      else run("space.new", { name: `login ${name}`, machine: "", argv });
+    }
   }
 
   probeFolders(cx) {
@@ -100,6 +158,7 @@ export default class NewMenu extends View {
     const q = this.filter.toLowerCase();
     if (this.picking) return (plan ?? newSpacePlan()).candidates.map(({ machine, layout }) => ({
       key: `machine:${machine ?? ""}`, machine, name: machine ?? "This computer", sub: machine ? STATE[layout] : "Local", off: layout !== "ready",
+      login: layout !== "ready" && this.needsLogin(machine),
     })).filter((m) => m.name.toLowerCase().includes(q));
     const all = spaces(), homeId = shared(KEY.home), here = all.find(s => s.active)?.machine ?? null;
     const rank = (s) => (s.active ? 0 : (s.machine ?? null) === here ? 1 : 2);
@@ -111,7 +170,7 @@ export default class NewMenu extends View {
       .map(p => {
         const key = `project:${p.machine ?? ""}:${p.folder}`;
         // The project mark remembers its last icon by id.
-        return { key, project: { ...p, id: key }, off: p.off };
+        return { key, project: { ...p, id: key }, off: p.off, login: p.off && this.needsLogin(p.machine) };
       });
     return [...live, ...dormant];
   }
@@ -182,6 +241,7 @@ export default class NewMenu extends View {
     const input = on ? this.machineInput : this.spaceInput;
     input.set_value("");
     input.focus();
+    if (on) this.refreshMachineStates(cx);
     if (!on && !checking()) this.probeFolders(cx);
     cx.notify();
   }
@@ -190,12 +250,13 @@ export default class NewMenu extends View {
     const t = theme(), on = this.at === i, { space, project } = item, entry = space ?? project;
     const folder = space ? placeOf(space, ps) : project?.folder;
     const missing = Boolean(entry && !entry.machine && folder && this.missing.has(folder));
+    const login = Boolean(item.login), loginMachine = entry?.machine ?? item.machine;
     // Another machine's folder is said whole: `~` here is this computer's home. An empty one on a live remote space is its home.
     const sub = entry ? (entry.machine ? folder || "~" : shortFolder(folder)) : item.sub;
     return h_flex().id(item.key).w_full().h(ROW).px(8).py(6).gap(8).rounded(4).items_center().flex_none()
       .role("button").accessibility_label(entry?.name ?? item.name)
       .when(on, el => el.bg(t.selected))
-      .when(Boolean(item.off) || missing, el => el.opacity(0.64))
+      .when((Boolean(item.off) || missing) && !login, el => el.opacity(0.64))
       .on_hover((over, cx) => { if (over && this.at !== i) { this.at = i; cx.notify(); } })
       .on_click((_e, cx) => this.choose(item, cx))
       // As T3's CommandPaletteTitleIcon: level with the title, not the row.
@@ -208,7 +269,15 @@ export default class NewMenu extends View {
           .when(Boolean(entry?.machine), el => el
             .child(svg("mods/t3-new-menu/icons/server.svg").size(12).flex_none().text_color(t.muted))
             .child(div().flex_none().text_color(t.muted).child(`${entry.machine} ·`)))
-          .child(div().min_w(0).truncate().child(sub))
+          .when(!login || Boolean(entry), el => el.child(div().min_w(0).truncate().child(sub)))
+          .when(login, el => el
+            .when(Boolean(entry), sep => sep.child(div().flex_none().text_color(t.dim).child("·")))
+            .child(stop(this, t, `machine-login-${loginMachine}`, div().id(`machine-login-${loginMachine}`).flex_none().cursor_pointer().text_color(t.accent)
+              .hover(s => s.text_color(t.foreground))
+              .tooltip(`Run “hc machine login ${loginMachine}” in a terminal`)
+              .role("button").accessibility_label(`Log in to ${loginMachine}`)
+              .on_click((_e, cx) => { cx.stop_propagation(); this.login(loginMachine); })
+              .child("needs login"), 4)))
           .when(missing, el => el.child(div().flex_none().text_color(t.ansi1).child("· Folder not found")))))
       .when(Boolean(entry) && i < 9, el => el.child(div().flex_none().text_size(12).font_medium().text_color(t.muted).child(keyLabel(`cmd-${i + 1}`))))
       .when(Boolean(space) && hasProjects, el => el.child(div().w(20).flex_none()))

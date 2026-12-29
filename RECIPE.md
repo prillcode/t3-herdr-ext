@@ -44,6 +44,8 @@ Lists splits the sidebar into Spaces and Agents, each with a 32px heading aligne
 
 A machine reported as unable to keep agents running after logout has a warning in its heading, even while connected. Click it for Herdr's Add machine fix instructions; never run privileged commands automatically. A missing report shows no warning.
 
+A machine that needs login shows a clickable `needs login` link in its heading. Clicking it runs `hc machine login <name>` in a visible local shell, or opens a local split, tab or space running it when no visible shell exists.
+
 Agents are 36px rows with a program icon, time in state (`<1m`, `5m`, `3h`, `2d`) that becomes a pin on hover, and the status mark; viewed and attention-needing agents stand out. Sort by space or priority, Pinned a group in both. Sub-agents fold under their parent; blocked or failed ones stay visible.
 
 ### Tab bar
@@ -177,7 +179,7 @@ Clicking a space switches to it; dragging reorders it within its machine (`space
 
 ### Go to, New, Clean up and Actions
 
-Go to (`cmd-p`) lists every pane, recent first, opening on the previous pane so `cmd-p`, Enter toggles back; Enter focuses across spaces, `ctrl-d` closes safely. New lists live spaces first (current first within the list) and then the Projects from `t3.projects` that aren't open. The always-on `t3-tabs` records Projects, and New shows one when its machine and folder have no live space. Pick a live space to open a tab at its current location. Pick a Project to reopen its folder on the original machine with `space.new`, keeping its explicit name. The platform modifier plus `1…9` picks rows. The footer creates a space, asking which machine when there are several.
+Go to (`cmd-p`) lists every pane, recent first, opening on the previous pane so `cmd-p`, Enter toggles back; Enter focuses across spaces, `ctrl-d` closes safely. New lists live spaces first (current first within the list) and then the Projects from `t3.projects` that aren't open. The always-on `t3-tabs` records Projects, and New shows one when its machine and folder have no live space. Pick a live space to open a tab at its current location. Pick a Project to reopen its folder on the original machine with `space.new`, keeping its explicit name. The platform modifier plus `1…9` picks rows. The footer creates a space, asking which machine when there are several. A machine that needs login shows the same clickable `needs login` link in the New space machine picker and on its offline project rows; clicking it closes the popup and starts the login.
 
 **Clean up** (`t3-tabs.cleanup`) opens a dialog that is also the confirmation, without leaving Inbox. Core-confirmed settled agents and non-agent shells at their prompts outside the current tab fold into one block giving their count and the spaces they empty, opened to list names by space; **Close** ends them, rechecking each and closing spaces emptied this way. Each program left behind, a non-agent terminal still running in a space where no agent is at work and that you're not in, is a card with its space, machine and foreground process: clicking goes there; its `Stop`, a word rather than an `×` because it doesn't ask, or `ctrl-d` on it, stops it at once. A program in a working space is in use and isn't listed. Counts and the spaces that close follow what's still live. The footer says what's skipped: the tab you're on, and programs in the space you're in. With neither, show a toast.
 

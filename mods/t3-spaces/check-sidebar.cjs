@@ -1657,6 +1657,19 @@ async function checkInbox() {
     assert.deepEqual(Object.keys(sp.reconnecting), [], "paired, nothing's left to repair");
   }
   {
+    // A machine that needs login has a clickable link that starts the login command in a local pane.
+    const f = fixture(256), sp = f.load("t3-spaces");
+    sp.machines = [{ name: "vps", state: "needs_login" }];
+    const link = find(sp.render(cx), "machine-login-vps");
+    assert.ok(link && strings(link).includes("needs login"), "the machine heading offers a login link");
+    assert.equal(link.style.accessibility_label, "Log in to vps");
+    f.calls.length = 0;
+    let stopped = false;
+    fire(link, "on_click", {}, { ...cx, stop_propagation() { stopped = true; } });
+    assert.ok(stopped, "the link's click cannot fold its machine");
+    assert.deepEqual(f.calls, [["pane.split", { direction: "down", argv: ["hc", "machine", "login", "vps"] }]], "no visible local shell: login opens one in a split");
+  }
+  {
     const flush = async () => { for (let i = 0; i < 40; i++) await new Promise(setImmediate); };
     const running = () => { const run = { ...cx, spawn: fn => { fn(run); } }; return run; };
     const answer = machines => ({ code: 0, stdout: JSON.stringify({ machines }) });

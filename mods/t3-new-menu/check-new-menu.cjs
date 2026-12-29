@@ -14,6 +14,7 @@ const calls = [], state = {}, notifications = [];
 const missingOnDisk = new Set();
 let execHandler = null;
 const execCalls = [];
+let machineList = [], hcCalls = [], hcHandler = null, machineTerminals = [], machineFocus = null;
 const flush = () => new Promise((r) => setImmediate(r));
 const cx = {
   notify() { notifies++; },
@@ -30,6 +31,13 @@ const context = vm.createContext({
   notify: (n) => notifications.push(n),
   shared: (k) => state[k], setShared: (k, v) => { state[k] = v; }, closeOverlay() { closed++; }, props: () => ({ overlay: "o", ...openProps }), window: () => ({ platform }), keys: () => [{ section: "global", keys: "cmd-n", action: "space.new" }], home: () => "/home/me",
   checking: () => checking,
+  hc: async (args) => {
+    hcCalls.push([...args]);
+    if (hcHandler) return hcHandler(args);
+    return { code: 0, stdout: JSON.stringify({ machines: machineList }), stderr: "" };
+  },
+  terminals: () => machineTerminals,
+  focused: () => machineFocus,
   exec: async (cmd, args = [], opts) => {
     if (cmd === "sh" && args[0] === "-c" && typeof args[1] === "string" && args[1].includes("[ -d ")) {
       const folders = args.slice(3);
@@ -609,6 +617,60 @@ openProps = {};
   assert.equal(closed, beforeOff, "Ctrl+D removes offline remote project without closing New");
   assert.equal(state["t3.projects"].some((p) => p.machine === "away"), false, "offline remote project removed");
 
+  // A machine that needs login offers a link in the machine picker (and on its offline projects).
+  checking = false;
+  machines = [{ name: null, layout: "ready" }, { name: "away", layout: "unavailable" }];
+  spaces = [local("a", true)];
+  state["t3.projects"] = [{ machine: "away", folder: "/srv/offline-repo", name: "Offline Repo" }];
+  machineList = [{ name: "away", state: "needs_login" }];
+  openProps = { pick: true };
+  pm = open();
+  await flush();
+  take();
+  const awayRow = find(list(pm), "machine:away");
+  assert.equal(awayRow.style.opacity, undefined, "a machine needing login is not dimmed");
+  const pickLink = find(list(pm), "machine-login-away");
+  assert.ok(pickLink, "machine picker shows a needs login link");
+  assert.ok(text(pickLink).includes("needs login"));
+  let stopped = 0;
+  const spyCx = { ...cx, stop_propagation() { stopped++; } };
+  let before = closed;
+  pickLink.handlers.on_click({}, spyCx);
+  await flush();
+  assert.equal(stopped, 1, "the login link stops the row click");
+  assert.equal(closed, before + 1, "clicking login closes the picker");
+  assert.deepEqual(take(), [["pane.split", { direction: "down", argv: ["hc", "machine", "login", "away"] }]], "with no visible shell, login opens one in a split");
+
+  // With a visible local shell, login sends the command to it and doesn't open a pane.
+  machineTerminals = [{ address: "t0", state: "live", program: { shell: true } }];
+  machineFocus = { terminal: "t0" };
+  hcHandler = (args) => args[0] === "machine" && args[1] === "ls"
+    ? { code: 0, stdout: JSON.stringify({ machines: machineList }), stderr: "" }
+    : { code: 0, stdout: "", stderr: "" };
+  pm = open();
+  await flush();
+  hcCalls.length = 0;
+  notifications.splice(0);
+  before = closed;
+  find(list(pm), "machine-login-away").handlers.on_click({}, spyCx);
+  await flush();
+  assert.equal(closed, before + 1);
+  assert.ok(hcCalls.some(a => a[0] === "send" && a[1] === "t0" && a[2] === "hc machine login away"), "login sends the command to the visible shell");
+  assert.deepEqual(take(), [], "no new pane when a visible shell exists");
+
+  // The main New list shows the same link on an offline project of that machine.
+  openProps = {};
+  pm = open();
+  await flush();
+  const offProject = find(list(pm), "project:away:/srv/offline-repo");
+  assert.ok(find(offProject, "machine-login-away"), "offline project of a machine needing login shows the link");
+  assert.ok(text(offProject).includes("needs login"));
+  openProps = {};
+  machineTerminals = []; machineFocus = null; machineList = []; hcHandler = null;
+  machines = [{ name: null, layout: "ready" }, { name: "kvm", layout: "ready" }, { name: "away", layout: "unavailable" }];
+  spaces = [local("a", true), remote("r1"), local("b")];
+  delete state["t3.projects"];
+  notifications.splice(0);
   checking = true;
   console.log("ok new menu");
 })().catch((e) => { console.error(e); process.exit(1); });

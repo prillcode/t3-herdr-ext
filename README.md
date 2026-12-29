@@ -8,6 +8,9 @@
 - **OpenSpec surface:** right panel, `+`, **OpenSpec** (or `O`). It lists the changes (active and archived) and specs
   of the folder the tab works in. Picking one opens its `proposal.md` or `spec.md`, rendered, in an editor pane.
   On another machine it needs OpenSpec 2 there.
+- **Machine login links:** when a remote machine needs login, its Spaces heading, the New space machine picker and
+  its offline project rows show a clickable **needs login** link. It runs `hc machine login <name>` in a visible
+  local shell, or opens a local split, tab or space for it.
 - **Shortcuts by system:** see [Shortcuts](#shortcuts).
 - **Names:** shown as **T3 Herdr Extended**; the files, repository and `layout.switch` name are `t3-herdr-ext`.
 

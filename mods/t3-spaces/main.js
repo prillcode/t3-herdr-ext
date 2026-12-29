@@ -4,7 +4,7 @@
 import { View, div, svg } from "gpui-kit";
 import { foldArrow, planMotion, flying, leavingRows } from "./motion.js";
 import { v_flex, h_flex } from "gpui-base";
-import { checking, spaces, machines, panes, focused, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, props, layout, nextCommand } from "herdr";
+import { checking, spaces, machines, panes, terminals, focused, notify, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, props, layout, nextCommand } from "herdr";
 import { projectMark, monogramColor } from "./project.js";
 import { newSpaceButton } from "./new-space.js";
 import { repoFacts } from "./repos.js";
@@ -125,6 +125,41 @@ export default class Spaces extends View {
     return machine?.state === "unreachable" && /^a different core answers there \("[^"]+"\)$/.test(machine.why ?? "");
   }
 
+  // A machine that needs a password or code: the command must land in a shell
+  // that is on screen, because it asks for a password there. A send to an
+  // off-screen terminal is delivered but invisible (and a second click would
+  // type into the password prompt), so anything not shown gets its own pane.
+  login(name) {
+    const cmd = `hc machine login ${name}`;
+    const argv = ["hc", "machine", "login", name];
+    const local = (t) => !t.machine && !String(t.address ?? "").includes("/");
+    const shells = terminals().filter(t => local(t) && t.state === "live" && t.program?.shell);
+    const active = spaces().find(s => s.active);
+    const shown = new Set(active && !active.machine
+      ? (active.tabs?.find(t => t.active)?.terminals ?? []).map(t => t.terminal)
+      : []);
+    const term = shells.find(t => t.address === focused()?.terminal)
+      ?? shells.find(t => shown.has(t.address));
+    if (term) {
+      hc(["send", term.address, cmd])
+        .then(r => {
+          const why = r?.code ? String(r.stderr || r.stdout || `exit ${r.code}`).trim() : "";
+          if (why) notify({ title: "Machine login", body: why, level: "error" });
+          else notify({ title: "Machine login", body: `Sent to ${term.address}: ${cmd}` });
+        })
+        .catch(e => notify({ title: "Machine login", body: String(e?.message ?? e), level: "error" }));
+      return;
+    }
+    // No visible local shell: put one where the person is looking. Never the
+    // focused space when it is another machine — that machine is the problem.
+    if (active && !active.machine) run("pane.split", { direction: "down", argv });
+    else {
+      const host = spaces().find(s => !s.machine);
+      if (host) run("tab.new", { space: host.id, name: "machine login", argv });
+      else run("space.new", { name: `login ${name}`, machine: "", argv });
+    }
+  }
+
   reconnect(machine, cx) {
     const name = machine.name;
     if (this.reconnecting[name]?.busy) return;
@@ -224,7 +259,14 @@ export default class Spaces extends View {
             icon: "mods/t3-spaces/icons/circle-alert.svg", label: "Agents stop when you disconnect. Show the fix", size: "micro", surface: "row", color: t.blocked, open: false,
             onOpen: () => openOverlay({ mod: "machine-add", kind: "dialog", width: 560 }),
           }))))
-        .when(!connected && !rebuilt, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
+        .when(!connected && !rebuilt, el => machine?.state === "needs_login"
+          ? el.child(stop(this, t, `machine-login-${id}`, div().id(`machine-login-${id}`).flex_none().cursor_pointer().text_color(t.accent)
+            .hover(s => s.text_color(t.foreground))
+            .tooltip(`Run “hc machine login ${m}” in a terminal`)
+            .role("button").accessibility_label(`Log in to ${m}`)
+            .on_click((_e, cx) => { cx.stop_propagation(); this.login(m); })
+            .child("needs login"), 4))
+          : el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
         .when(rebuilt, el => el.child(h_flex().flex_none().gap(4).items_center()
           .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))
           .child(stop(this, t, `machine-connect-${m}`, div().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.muted)
