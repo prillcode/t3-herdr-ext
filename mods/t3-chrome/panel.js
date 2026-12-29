@@ -7,6 +7,9 @@ import { GROUP_GAP } from "./button.js";
 import { workFolder } from "./terminal-context.js";
 import { surfaceActivate, surfaceAdd, surfaceOpenFile, surfaceNavigate, surfaceClose, surfaceResetFiles } from "./surfaces.js";
 
+// Surfaces with a slot of their own in `panel-body`; every other tab is Files'.
+const OWN_SLOT = ["review", "git", "openspec"];
+
 /** Layout `node`'s descendant (or itself) with `id`, else null. */
 export const layoutNode = (node, id) => node?.id === id ? node : (node?.children ?? []).reduce((hit, c) => hit ?? layoutNode(c, id), null);
 const activeSpaceId = () => spaces().find(p => p.active)?.id;
@@ -18,9 +21,9 @@ function newBorn(space = activeSpaceId()) {
   return (globalThis.t3LastBorn = Math.max(Date.now(), globalThis.t3LastBorn, maxTab) + 1);
 }
 
-/** `space`'s tabs and the active one; Review's only where the extra is installed. */
+/** `space`'s tabs and the active one; a surface with its own slot only where the layout has it. */
 export function surfacesFor(space = activeSpaceId(), slots = panelSlots()) {
-  const kept = shared(KEY.panels)?.[space], tabs = (kept?.tabs ?? []).filter(t => (t.id !== "review" && t.id !== "git") || slots.includes(t.id));
+  const kept = shared(KEY.panels)?.[space], tabs = (kept?.tabs ?? []).filter(t => !OWN_SLOT.includes(t.id) || slots.includes(t.id));
   return { tabs, active: tabs.some(t => t.id === kept?.active) ? kept.active : tabs[0]?.id ?? null };
 }
 
@@ -61,7 +64,7 @@ function sizeWindowEnd(open, space, force = false) {
   if (force || end.size?.px !== px) run("layout.resize", { id: "window-end", px });
 }
 
-const slot = (active) => active === "review" || active === "git" ? active : active ? "files" : "panel-empty";
+const slot = (active) => OWN_SLOT.includes(active) ? active : active ? "files" : "panel-empty";
 
 // The active space's record, only its fields: what an older build kept beside them goes at the first write.
 function save(want) {

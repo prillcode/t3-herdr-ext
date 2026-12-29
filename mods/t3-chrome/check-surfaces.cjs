@@ -20,9 +20,9 @@ const c = vm.createContext({ checking: () => false, View: class {}, div: element
 });
 const load = f => vm.runInContext(kit.strip(fs.readFileSync(__dirname + '/' + f, 'utf8')), c);
 ['color.js', 'list.js', 'pierre-icons-data.js', 'pierre-icons.js', 'measured-text.js', 'scroll-strip.js', 'status-mark.js', 'store.js', 'titlebar.js', 'palette.js'].forEach(load);
-vm.runInContext('(() => {\n' + ['button.js', 'trigger.js', 'tab.js'].map(f => fs.readFileSync(__dirname + '/' + f, 'utf8')).join('\n').replace(/^import [^;]*;\n/gm, '').replace(/^export /gm, '') + '\nglobalThis.drawButton = button; globalThis.radiusOf = radiusOf; globalThis.tint = tint; globalThis.GROUP_GAP = GROUP_GAP; globalThis.DISABLED = DISABLED; globalThis.trigger = trigger; globalThis.hang = hang; globalThis.closableTab = tab; globalThis.ghostTint = tint;\n})();', c);
+vm.runInContext('(() => {\n' + ['button.js', 'trigger.js', 'tab.js'].map(f => fs.readFileSync(__dirname + '/' + f, 'utf8')).join('\n').replace(/^import [^;]*;\r?\n/gm, '').replace(/^export /gm, '') + '\nglobalThis.drawButton = button; globalThis.radiusOf = radiusOf; globalThis.tint = tint; globalThis.GROUP_GAP = GROUP_GAP; globalThis.DISABLED = DISABLED; globalThis.trigger = trigger; globalThis.hang = hang; globalThis.closableTab = tab; globalThis.ghostTint = tint;\n})();', c);
 load('menu-row.js');
-vm.runInContext(fs.readFileSync(__dirname + '/main.js', 'utf8').replace(/^import [^;]*;\n/gm, '').replace('export default class', 'globalThis.Mod = class'), c);
+vm.runInContext(fs.readFileSync(__dirname + '/main.js', 'utf8').replace(/^import [^;]*;\r?\n/gm, '').replace('export default class', 'globalThis.Mod = class'), c);
 const t = { foreground: '#ffffff', muted: '#888888', dim: '#777777', selected: '#333333', chrome: '#111111', hover: '#222222', popover: '#000000', border: '#444444', raised: '#555555' };
 c.theme = () => t;
 const cx = { notify() {}, stop_propagation() {}, spawn: f => f(cx), timer: { every() {}, after() {} }, focus_handle: () => ({ focus() {} }),
@@ -44,6 +44,10 @@ const mod = (p) => { props = p; const v = new c.Mod(); v.init({}, cx); return v;
   problem = ''; folder = '/repo/sub'; view.render(cx); await flush();
   key('r'); assert.deepEqual(calls.pop(), ['add', 'review']);
   s.pages = ['files', 'panel-empty']; assert.equal(find(view.surfaceView(t), 'surface-option-1'), null, 'uninstalled Review is absent');
+  // Git and OpenSpec are offered where the layout has their slot, each by its letter.
+  s.pages = ['files', 'git', 'openspec', 'panel-empty'];
+  key('g'); assert.deepEqual(calls.pop(), ['add', 'git']);
+  key('o'); assert.deepEqual(calls.pop(), ['add', 'openspec']);
   s.pages = ['files', 'review', 'panel-empty'];
   for (const part of ['surface-empty', 'surface-menu']) {
     props = { part }; const clocks = [];
@@ -69,7 +73,7 @@ const mod = (p) => { props = p; const v = new c.Mod(); v.init({}, cx); return v;
   {
     // One edge (t3-tokens R1): the head's first and last boxes 12 inside the panel column, so the toggle stands where the closed
     // panel's does (t3-tabs check-buttons); the pages start at the column's edge, on the head's colour, down to the window's bottom.
-    const real = JSON.parse(require('node:fs').readFileSync(__dirname + '/../../layouts/herdr-t3.json', 'utf8'));
+    const real = JSON.parse(require('node:fs').readFileSync(__dirname + '/../../layouts/t3-herdr-plus.json', 'utf8'));
     const node = (n, id) => n?.id === id ? n : (n?.children ?? []).map(k => node(k, id)).find(Boolean), side = n => [].concat(n?.padding ?? 0).at(-1);
     const panel = node(real, 'panel'), body = node(real, 'panel-body'), paint = n => n.background ?? panel.background;
     assert.equal(side(panel) + side(node(real, 'panel-head')) + (root.style.px ?? 0), 12, "the panel head's ends, 12 inside the panel");

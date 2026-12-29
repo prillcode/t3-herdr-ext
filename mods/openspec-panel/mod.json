@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "OpenSpec",
+  "focusable": true,
+  "palette": [
+    { "title": "OpenSpec: Refresh", "command": "openspec-panel.refresh", "group": "OpenSpec", "words": "reload changes specs" }
+  ]
+}

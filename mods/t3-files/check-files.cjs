@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { execFileSync } = require("node:child_process");
 const kit = require("./check-kit.js");
-const paneHeadCentre = kit.paneHeadCentre(fs.readFileSync(path.join(__dirname, "../../layouts/herdr-t3.json"), "utf8"));
+const paneHeadCentre = kit.paneHeadCentre(fs.readFileSync(path.join(__dirname, "../../layouts/t3-herdr-plus.json"), "utf8"));
 
 const load = (file) => fs.readFileSync(path.join(__dirname, file), "utf8")
   .replace(/^import [^;]*;\r?\n/gm, "").replace(/^export (async function|function|const) /gm, "$1 ").replace(/^export \{[\s\S]*?\};?\s*$/m, "");
@@ -582,7 +582,7 @@ async function imagePreview(machine) {
       spaces: [space("s1", tmp, true, machine)], listing: new Map([[tmp, `f\0${source}\0`]]) });
     const attempts = [];
     w.runExec = (cmd, args, { on }) => {
-      if (cmd !== "cp" && !(on === machine && machine && (cmd === "base64" || cmd === "sh" && args.at(-1) === sourcePath))) return;
+      if (cmd !== "cp" && !(on === machine && machine && (cmd === "base64" || cmd === "sh" && path.normalize(String(args.at(-1))) === sourcePath))) return;
       const probe = cmd === "sh" && args[1] === m.PROBE;
       if (!probe) attempts.push({ cmd, args, on });
       try { return { code: 0, stdout: execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) }; }
@@ -600,7 +600,7 @@ async function imagePreview(machine) {
     if (machine) {
       assert.equal(attempts[0].on, machine);
       assert.equal(attempts[0].cmd, "sh", "the remote image command feeds base64 via shell stdin redirection");
-      assert.equal(attempts[0].args.at(-1), sourcePath, "the path travels as a separate argument");
+      assert.equal(path.normalize(attempts[0].args.at(-1)), sourcePath, "the path travels as a separate argument");
     }
     fs.writeFileSync(sourcePath, drawing("blue"));
     view.current().refreshed -= 10000; await tick();

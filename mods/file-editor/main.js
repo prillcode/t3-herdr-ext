@@ -5,7 +5,7 @@
 // One editor a tab. The Files panel (`file-explorer`) and the Search panel (`project-search`)
 // split it in with props { tab } and ask for a file through shared state; the editor that
 // belongs to that tab takes the request:
-//   file-editor.open   { tab, path, on, at, select?, temporary?, aside?, keep? }   path is absolute; on:
+//   file-editor.open   { tab, path, on, at, select?, temporary?, aside?, keep?, preview? }   path is absolute; on:
 //                      the machine, null for here; select: { line (from 1), start, end (in that line) },
 //                      what a search found there, to show selected; aside: on the other side;
 //                      keep: shown without taking the keyboard (a single click in Files)
@@ -1504,7 +1504,7 @@ export default class FileEditor extends View {
       cx.spawn(async cx => {
         await step(cx);
         if (shared(OPEN)?.at === o.at) setShared(OPEN, null);
-        if (Date.now() - o.at < FRESH) this.load({ path: o.path, on: o.on ?? null, select: o.select ?? null, temporary: o.temporary === true, aside: o.aside === true, keep: o.keep === true }, cx);
+        if (Date.now() - o.at < FRESH) this.load({ path: o.path, on: o.on ?? null, select: o.select ?? null, temporary: o.temporary === true, aside: o.aside === true, keep: o.keep === true, preview: o.preview === true }, cx);
         cx.notify();
       });
     }

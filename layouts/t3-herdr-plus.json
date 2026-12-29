@@ -224,6 +224,7 @@
           "children": [
             { "id": "files", "type": "block", "content": { "mod": "t3-files" } },
             { "id": "git", "type": "block", "content": { "mod": "git-panel", "props": { "bare": true } } },
+            { "id": "openspec", "type": "block", "content": { "mod": "openspec-panel" } },
             { "id": "panel-empty", "type": "block", "content": { "mod": "t3-chrome", "props": { "part": "surface-empty" } } }
           ]
         }
