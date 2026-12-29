@@ -8,19 +8,46 @@
 - **OpenSpec surface:** right panel, `+`, **OpenSpec** (or `O`). It lists the changes (active and archived) and specs
   of the folder the tab works in. Picking one opens its `proposal.md` or `spec.md`, rendered, in an editor pane.
   On another machine it needs OpenSpec 2 there.
-- **Windows keys:** `Ctrl+Alt` versions of the shortcuts that need the Windows key. `Ctrl+1-9` and `Ctrl+Tab` are left alone.
+- **Shortcuts by system:** see [Shortcuts](#shortcuts).
 - **Layout name:** `t3-herdr-plus`.
 
 ## Install
 
-Needs Herdr 0.1.19 or newer, PowerShell 7 and Git for Windows.
+Needs Herdr 0.1.19 or newer. Start Herdr once before installing.
+
+### Windows
+
+Also needs PowerShell 7 and Git for Windows.
 
 ```powershell
 pwsh -File install.ps1
 ```
 
-This repo is the source. The script copies `layouts/` and `mods/` over the copies in the Herdr home,
-so make changes here and run it again. It only adds missing keys to `keys.json`.
+### Linux and macOS
+
+Also needs `bash`, `python3` and Git, with `herdr-app` on your `PATH`.
+
+```bash
+bash install.sh
+```
+
+### Either way
+
+This repo is the source. The script copies `layouts/` and `mods/` over the copies in the Herdr home
+(`~/.config/herdr-app`, or `$HERDR_APP_HOME`), so make changes here and run it again. It only adds missing
+keys to `keys.json`, and keeps the previous file as `keys.json.bak-t3-herdr-plus`.
+
+## Shortcuts
+
+`keys.json` writes `cmd` for Command on macOS, the Windows key on Windows and Super on Linux.
+
+| System | What the script adds |
+|---|---|
+| Windows, Linux | All of `keys.json`: the `cmd` shortcuts and `Ctrl+Alt` versions of them, since the system usually keeps the Windows or Super key. `Ctrl+Alt+Shift+1-9` switches space; `Ctrl+1-9` and `Ctrl+Tab` are left alone. |
+| macOS | The `cmd` shortcuts, `Ctrl+1-9` to switch space and `Ctrl+Tab` / `Ctrl+Shift+Tab` to switch tab. No `Ctrl+Alt` ones. |
+
+Some Linux desktops keep `Ctrl+Alt` combinations for themselves (often `Ctrl+Alt+L` to lock the screen). Rebind
+those in `keys.json` if one doesn't reach Herdr.
 
 ## Credits
 
